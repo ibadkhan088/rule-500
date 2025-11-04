@@ -1,0 +1,64 @@
+{
+  "name": "@frmscoe/rule-500",
+  "version": "1.0.0",
+  "description": "Tazama Rule 500 - Amount-based Risk Analysis",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "files": [
+    "lib"
+  ],
+  "publishConfig": {
+    "@frmscoe-lf:registry": "https://npm.pkg.github.com/"
+  },
+  "homepage": "https://github.com/frmscoe/rule-002#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/frmscoe/rule-002.git"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json",
+    "clean": "npx rimraf lib node_modules coverage package-lock.json",
+    "dry": "npm publish --dry run",
+    "fix": "npm run fix:prettier && npm run fix:eslint",
+    "fix:eslint": "eslint --fix",
+    "fix:prettier": "prettier --write \"**/*.ts\"",
+    "lint": "npm run lint:eslint && npm run lint:prettier",
+    "lint:eslint": "eslint",
+    "lint:eslint-unused": "eslint --report-unused-disable-directives",
+    "lint:eslint-no-inline": "eslint --no-inline-config",
+    "lint:prettier": "prettier --check \"**/*.ts\"",
+    "prepare": "husky",
+    "test": "jest --config=jest.config.ts --passWithNoTests --runInBand --detectOpenHandles --forceExit",
+    "test:watch": "jest --config=jest.config.ts --watch"
+  },
+  "keywords": [],
+  "author": "Tazama.org",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@tazama-lf/frms-coe-lib": "6.0.0-rc.13"
+  },
+  "devDependencies": {
+    "@eslint-community/eslint-plugin-eslint-comments": "^4.5.0",
+    "@stylistic/eslint-plugin": "^5.2.2",
+    "@types/jest": "^30.0.0",
+    "@typescript-eslint/eslint-plugin": "^8.38.0",
+    "@typescript-eslint/parser": "^8.38.0",
+    "eslint": "^9.31.0",
+    "eslint-config-love": "^121.0.0",
+    "eslint-config-prettier": "^10.1.8",
+    "husky": "9.1.7",
+    "ioredis-mock": "^8.9.0",
+    "jest": "^30.0.5",
+    "lint-staged": "^16.1.2",
+    "prettier": "^3.6.2",
+    "ts-jest": "^29.4.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.8.3"
+  },
+  "lint-staged": {
+    "*.{js,ts}": [
+      "eslint --fix",
+      "prettier --write"
+    ]
+  }
+}

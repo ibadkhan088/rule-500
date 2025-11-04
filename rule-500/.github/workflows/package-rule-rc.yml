@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: Apache-2.0
+
+name: Rule Executer - Rule processor Automation
+
+on:
+  push:
+    branches:
+      - dev
+  workflow_dispatch:
+
+jobs:
+  automate-rule-executer:
+    if: github.actor != 'dependabot[bot]' && github.actor != 'dependabot-preview[bot]'
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ secrets.GH_TOKEN_LIB }}
+
+    steps:
+      # Step 1: Checkout repository
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up NPM authentication
+        run: |
+          echo "//npm.pkg.github.com/:_authToken=${{ secrets.GH_TOKEN_LIB }}" > ~/.npmrc
+          cat .npmrc
+
+      # Step 2: Clone Rule Executer Repo and delete package-lock.json file
+      - name: Clone Rule Executer Repo
+        run: |
+          echo "Cloning Rule Executer repo and removing package-lock.json file..."
+          git clone https://github.com/tazama-lf/rule-executer -b dev
+          cd rule-executer 
+          sed -i 's/${GH_TOKEN}/${{ secrets.GH_TOKEN_LIB }}/' .npmrc 
+          cat .npmrc
+          rm package-lock.json
+          cd ..
+          echo "Clone completed."
+
+      # Step 3: Duplicate Rule Executer Folder to 'rule-executer-002'
+      - name: Duplicate Rule Executer Folder
+        run: |
+          echo "Duplicating Rule Executer folder..."
+          cp -R rule-executer rule-executer-002
+          echo "Rule Executer folders duplicated."
+
+      # Step 4: Update the version in package.json and rule number in Dockerfile
+      - name: Modify Rule Executer Files
+        run: |
+          echo "Modifying rule-executer-002 files..."
+          sed -i 's/npm:@tazama-lf/npm:@frmscoe/' rule-executer-002/package.json
+          sed -i 's/rule-901@3.0.0-rc.2/rule-002@2.2.0/' rule-executer-002/package.json
+          sed -i 's/901/002/' rule-executer-002/Dockerfile
+
+      # Verify Changes in modified files
+      - name: Verify Changes
+        run: |
+          cat rule-executer-002/package.json
+          cat rule-executer-002/Dockerfile
+
+      # Step 5: Build Rule Packages
+      - name: Build Rule Packages
+        run: |
+          echo "Building rule packages..."
+          cd rule-executer-002 && npm install
+          echo "Rule packages built."
+
+      # Step 6: Build and Push Docker Image
+      - name: Build and Push Docker Image
+        env:
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+        run: |
+          echo "Packaging rule processors into Docker image..."
+          docker build -t tazamaorg/rule-002:rc rule-executer-002
+          echo "Logging into DockerHub..."
+          echo "$DOCKER_PASSWORD" | docker login --username "$DOCKER_USERNAME" --password-stdin
+          docker push tazamaorg/rule-002:rc
+          docker rmi tazamaorg/rule-002:rc
+          echo "Docker Image creation and push complete."
+
+      # Step 6: Send Slack Notification
+      - name: Send Slack Notification
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          curl -X POST -H 'Content-type: application/json' --data '{"blocks": [{"type": "header","text": {"type": "plain_text","text": "New Rule Release Candidate Dockerhub Image published :ship:","emoji": true}},{"type": "section","fields": [{"type": "mrkdwn","text": "*Service:*\nRule-002"},{"type": "mrkdwn","text": "*Tazama Dockerhub:*\n<https://hub.docker.com/orgs/tazamaorg/repositories>"}]}]}' $SLACK_WEBHOOK_URL
